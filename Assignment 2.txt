@@ -1,0 +1,103 @@
+Assignment 2 
+
+
+using System;
+using System.Collections.Generic;
+
+// Base Class
+public class BankAccount
+{
+    public int AccountNumber { get; set; }
+    public string AccountHolder { get; set; }
+    public decimal Balance { get; set; }
+
+    public BankAccount(int accNo, string holder, decimal balance)
+    {
+        AccountNumber = accNo;
+        AccountHolder = holder;
+        Balance = balance;
+    }
+
+    // Virtual method → يمكن إعادة تعريفه في الـ derived classes
+    public virtual void ShowAccountDetails()
+    {
+        Console.WriteLine($"Account Number: {AccountNumber}");
+        Console.WriteLine($"Account Holder: {AccountHolder}");
+        Console.WriteLine($"Balance: {Balance:C}");
+    }
+
+    // Virtual method for polymorphism
+    public virtual void CalculateInterest()
+    {
+        Console.WriteLine("No interest calculation for base account.");
+    }
+}
+
+// Derived Class: SavingAccount
+public class SavingAccount : BankAccount
+{
+    public decimal InterestRate { get; set; }
+
+    public SavingAccount(int accNo, string holder, decimal balance, decimal interestRate)
+        : base(accNo, holder, balance)
+    {
+        InterestRate = interestRate;
+    }
+
+    public override void ShowAccountDetails()
+    {
+        base.ShowAccountDetails();
+        Console.WriteLine($"Interest Rate: {InterestRate}%");
+    }
+
+    public override void CalculateInterest()
+    {
+        decimal interest = Balance * InterestRate / 100;
+        Console.WriteLine($"Calculated Interest: {interest:C}");
+    }
+}
+
+// Derived Class: CurrentAccount
+public class CurrentAccount : BankAccount
+{
+    public decimal OverdraftLimit { get; set; }
+
+    public CurrentAccount(int accNo, string holder, decimal balance, decimal overdraftLimit)
+        : base(accNo, holder, balance)
+    {
+        OverdraftLimit = overdraftLimit;
+    }
+
+    public override void ShowAccountDetails()
+    {
+        base.ShowAccountDetails();
+        Console.WriteLine($"Overdraft Limit: {OverdraftLimit:C}");
+    }
+
+    public override void CalculateInterest()
+    {
+        Console.WriteLine("Current accounts do not earn interest.");
+    }
+}
+
+// Main Program
+class Program
+{
+    static void Main(string[] args)
+    {
+        // Create objects
+        SavingAccount savingAcc = new SavingAccount(101, "Hazem", 5000m, 5m);
+        CurrentAccount currentAcc = new CurrentAccount(102, "Ali", 3000m, 1000m);
+
+        // Add to List<BankAccount>
+        List<BankAccount> accounts = new List<BankAccount> { savingAcc, currentAcc };
+
+        // Loop and call polymorphic methods
+        foreach (var acc in accounts)
+        {
+            acc.ShowAccountDetails();
+            acc.CalculateInterest();
+            Console.WriteLine("----------------------------");
+        }
+    }
+}
