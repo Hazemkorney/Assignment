@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+
+namespace BankSystem
+{
+    // ---------------- BANK ----------------
+    class Bank
+    {
+        public string Name { get; set; }
+        public string BranchCode { get; set; }
+        public List<Customer> Customers { get; set; } = new List<Customer>();
+
+        public void AddCustomer(Customer customer) => Customers.Add(customer);
+        public void RemoveCustomer(Customer customer)
+        {
+            if (customer.HasZeroBalance())
+                Customers.Remove(customer);
+            else
+                Console.WriteLine("Cannot remove customer with non-zero balance accounts.");
+        }
+    }
+
+    // ---------------- CUSTOMER ----------------
+    class Customer
+    {
+        private static int _idCounter = 1;
+        public int CustomerID { get; private set; }
+        public string FullName { get; set; }
+        public string NationalID { get; set; }
+        public DateTime DateOfBirth { get; set; }
+        public List<Account> Accounts { get; set; } = new List<Account>();
+
+        public Customer(string fullName, string nationalId, DateTime dob)
+        {
+            CustomerID = _idCounter++;
+            FullName = fullName;
+            NationalID = nationalId;
+            DateOfBirth = dob;
+        }
+
+        public bool HasZeroBalance()
+        {
+            foreach (var acc in Accounts)
+                if (acc.Balance != 0) return false;
+            return true;
+        }
+
+        public decimal GetTotalBalance()
+        {
+            decimal total = 0;
+            foreach (var acc in Accounts) total += acc.Balance;
+            return total;
+        }
+    }
+
+    // ---------------- ACCOUNT ----------------
+    abstract class Account
+    {
+        private static int _accCounter = 1000;
+        public int AccountNumber { get; private set; }
+        public decimal Balance { get; protected set; }
+        public DateTime DateOpened { get; private set; }
+        public List<Transaction> Transactions { get; set; } = new List<Transaction>();
+
+        public Account()
+        {
+            AccountNumber = _accCounter++;
+            DateOpened = DateTime.Now;
+            Balance = 0;
+        }
+
+        public virtual void Deposit(decimal amount)
+        {
+            Balance += amount;
+            Transactions.Add(new Transaction("Deposit", amount));
+        }
+
+        public virtual void Withdraw(decimal amount)
+        {
+            if (Balance >= amount)
+            {
+                Balance -= amount;
+                Transactions.Add(new Transaction("Withdraw", amount));
+            }
+            else
+            {
+                Console.WriteLine("Insufficient balance!");
+            }
+        }
+
+        public void Transfer(Account target, decimal amount)
+        {
+            if (Balance >= amount)
+            {
+                Withdraw(amount);
+                target.Deposit(amount);
+                Transactions.Add(new Transaction($"Transfer to {target.AccountNumber}", amount));
+            }
+            else
+            {
+                Console.WriteLine("Transfer failed: insufficient funds.");
+            }
+        }
+    }
+
+    // ---------------- SAVINGS ACCOUNT ----------------
+    class SavingsAccount : Account
+    {
+        public double InterestRate { get; set; }
+
+        public SavingsAccount(double rate)
+        {
+            InterestRate = rate;
+        }
+
+        public void ApplyMonthlyInterest()
+        {
+            decimal interest = Balance * (decimal)InterestRate / 100;
+            Deposit(interest);
+            Transactions.Add(new Transaction("Interest", interest));
+        }
+    }
+
+    // ---------------- CURRENT ACCOUNT ----------------
+    class CurrentAccount : Account
+    {
+        public decimal OverdraftLimit { get; set; }
+
+        public CurrentAccount(decimal overdraft)
+        {
+            OverdraftLimit = overdraft;
+        }
+
+        public override void Withdraw(decimal amount)
+        {
+            if (Balance + OverdraftLimit >= amount)
+            {
+                Balance -= amount;
+                Transactions.Add(new Transaction("Withdraw", amount));
+            }
+            else
+            {
+                Console.WriteLine("Withdrawal exceeds overdraft limit!");
+            }
+        }
+    }
+
+    // ---------------- TRANSACTION ----------------
+    class Transaction
+    {
+        public DateTime Date { get; private set; }
+        public string Type { get; private set; }
+        public decimal Amount { get; private set; }
+
+        public Transaction(string type, decimal amount)
+        {
+            Date = DateTime.Now;
+            Type = type;
+            Amount = amount;
+        }
+
+        public override string ToString() => $"{Date}: {Type} - {Amount:C}";
+    }
+}
+
+
+
+
+
+
+------------------------------Example Usage-----------------------------------
+
+
+class Program
+{
+    static void Main()
+    {
+        Bank bank = new Bank { Name = "Hazem Bank", BranchCode = "Cairo001" };
+
+        Customer c1 = new Customer("Ali Hassan", "123456789", new DateTime(1995, 5, 20));
+        bank.AddCustomer(c1);
+
+        SavingsAccount sa = new SavingsAccount(5.0); // 5% interest
+        c1.Accounts.Add(sa);
+
+        sa.Deposit(1000);
+        sa.ApplyMonthlyInterest();
+
+        CurrentAccount ca = new CurrentAccount(500);
+        c1.Accounts.Add(ca);
+
+        ca.Deposit(200);
+        ca.Withdraw(600); // overdraft used
+
+        Console.WriteLine($"Total Balance for {c1.FullName}: {c1.GetTotalBalance()}");
+
+        foreach (var acc in c1.Accounts)
+        {
+            Console.WriteLine($"Account {acc.AccountNumber} Balance: {acc.Balance}");
+            foreach (var t in acc.Transactions)
+                Console.WriteLine(t);
+        }
+    }
+}
